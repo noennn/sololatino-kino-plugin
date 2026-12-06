@@ -199,6 +199,8 @@ export async function episodes(ref) {
     title: titleM ? clean(titleM[1]) : slug,
     poster: posterM ? clean(posterM[1]) : undefined,
   };
+  const castNames = castFromJsonLd(html);
+  if (castNames.length) series.overview = "⭐ Actores: " + castNames.join(", ");
   const byKey = new Map();
   const re = /<a href="https:\/\/sololatino\.net\/serie\/([^"/]+)\/temporada-(\d+)\/episodio-(\d+)"[^>]*>([\s\S]*?)<\/a>/gi;
   let m;
@@ -220,6 +222,38 @@ export async function episodes(ref) {
   }
   const list = Array.from(byKey.values()).sort((a, b) => a.season - b.season || a.number - b.number);
   return { series, episodes: list };
+}
+
+function castFromJsonLd(html) {
+  const out = [];
+  const seen = new Set();
+  const actorIdx = html.indexOf('"actor"');
+  if (actorIdx === -1) return out;
+  const slice = html.slice(actorIdx, actorIdx + 3000);
+  const re = /"@type":"Person","name":"([^"]+)"/g;
+  let m;
+  while ((m = re.exec(slice)) !== null) {
+    const name = clean(m[1]);
+    if (name && !seen.has(name)) {
+      seen.add(name);
+      out.push(name);
+    }
+    if (out.length >= 5) break;
+  }
+  return out;
+}
+
+export async function details(ref) {
+  const html = await fetchText(ref);
+  const titleM = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || html.match(/<meta property="og:title" content="([^"]+)"/i);
+  const posterM = html.match(/<meta property="og:image" content="([^"]+)"/i);
+  const names = castFromJsonLd(html);
+  const out = {
+    title: titleM ? clean(titleM[1]) : "",
+    poster: posterM ? clean(posterM[1]) : undefined,
+  };
+  if (names.length) out.overview = "⭐ Actores: " + names.join(", ");
+  return out;
 }
 
 // ---------- Sesión /api/player-url ----------
