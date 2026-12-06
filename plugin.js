@@ -568,9 +568,9 @@ async function resolveEmbed69(embedUrl, deadline) {
     const subIdx = latIdx >= 0 ? html.indexOf('"video_language":"SUB"', latIdx + 1) : -1;
     const slice = latIdx >= 0 ? html.slice(latIdx, subIdx > latIdx ? subIdx : undefined) : html;
     const entries = [];
-    const re = /\{\s*"servername"\s*:\s*"([^"]+)"\s*,\s*"link"\s*:\s*"([^"]+)"\s*,\s*"type"\s*:\s*"video"\s*\}/g;
+    const re = /\{\s*"servername"\s*:\s*"([^"]+)"\s*,\s*"link"\s*:\s*"([^"]+)"\s*,\s*"type"\s*:\s*"(video|download)"\s*\}/g;
     let m;
-    while ((m = re.exec(slice)) !== null) entries.push({ servername: m[1], link: m[2] });
+    while ((m = re.exec(slice)) !== null) entries.push({ servername: m[1], link: m[2], type: m[3] });
     const prio = (n) => {
       const x = (n || "").toLowerCase();
       if (x === "streamwish") return 0;
@@ -579,7 +579,11 @@ async function resolveEmbed69(embedUrl, deadline) {
       if (x === "doodstream") return 3;
       return 4;
     };
-    entries.sort((a, b) => prio(a.servername) - prio(b.servername));
+    entries.sort((a, b) => {
+      const ta = a.type === "download" ? 10 : 0;
+      const tb = b.type === "download" ? 10 : 0;
+      return ta + prio(a.servername) - (tb + prio(b.servername));
+    });
     for (const e of entries) {
       try {
         const plain = await aesDecryptLink(e.link, chalM[1], saltM[1]);
@@ -670,10 +674,30 @@ export async function resolve(ref) {
     return await tryServer(srv, servers.indexOf(srv));
   }
 
+  const attempts = [];
   for (let i = 0; i < servers.length; i++) {
+    try {
+      const embedUrl = await playerUrl(servers[i].token, pageRef, csrfM ? csrfM[1] : "");
+      attempts.push({ idx: i, embedUrl });
+    } catch (e) {}
+  }
+  attempts.sort((a, b) => {
+    const rank = (u) => (/embed69\.org|xupalace\.org/i.test(u) ? 0 : 1);
+    return rank(a.embedUrl) - rank(b.embedUrl);
+  });
+  for (const att of attempts) {
     if (Date.now() >= deadline) break;
     try {
-      return await tryServer(servers[i], i);
+      const srv = servers[att.idx];
+      const stream = await resolveEmbed(att.embedUrl, deadline);
+      const alternatives = servers
+        .filter((s, j) => j !== att.idx)
+        .slice(0, 12)
+        .map((s) => ({ label: s.label, ref: ref + "|" + servers.indexOf(s) }));
+      const ret = { url: stream.url, headers: stream.headers, label: srv.label, alternatives };
+      if (stream.mime) ret.mime = stream.mime;
+      if (stream.subtitles) ret.subtitles = stream.subtitles;
+      return ret;
     } catch (e) {}
   }
   throw kino.error("unavailable", "no server answered");
