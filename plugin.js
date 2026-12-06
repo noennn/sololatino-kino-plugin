@@ -203,7 +203,6 @@ export async function episodes(ref) {
   const castNames = castFromJsonLd(html);
   if (castNames.length) {
     series.overview = "⭐ Actores: " + castNames.join(", ");
-    series.title += " ⭐ " + castNames[0];
   }
   const byKey = new Map();
   const re = /<a href="https:\/\/sololatino\.net\/serie\/([^"/]+)\/temporada-(\d+)\/episodio-(\d+)"[^>]*>([\s\S]*?)<\/a>/gi;
@@ -311,7 +310,7 @@ export async function details(ref) {
   const posterM = html.match(/<meta property="og:image" content="([^"]+)"/i);
   const names = castFromJsonLd(html);
   const out = {
-    title: (titleM ? clean(titleM[1]) : "") + (names.length ? " ⭐ " + names[0] : ""),
+    title: titleM ? clean(titleM[1]) : "",
     poster: posterM ? clean(posterM[1]) : undefined,
   };
   if (names.length) out.overview = "⭐ Actores: " + names.join(", ");
