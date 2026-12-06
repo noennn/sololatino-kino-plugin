@@ -1,7 +1,7 @@
 {
   "id": "sololatino",
   "name": "SoloLatino",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "apiVersion": 14,
   "entry": "plugin.js",
   "description": "Películas y series en español latino desde sololatino.net",
@@ -29,8 +29,12 @@
     "home",
     "browse",
     "episodes",
-    "resolve"
+    "resolve",
+    "screen"
   ],
+  "screen": {
+    "label": "Ficha"
+  },
   "browser": "pages",
   "streamHosts": "any",
   "color": "#E50914"

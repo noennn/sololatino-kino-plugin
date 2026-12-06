@@ -133,6 +133,7 @@ function parseCards(html) {
     };
     if (imgM) item.poster = clean(imgM[1]);
     if (yearM) item.year = yearM[1];
+    item.open = { screen: { route: "title", args: { ref: item.ref } } };
     out.push(item);
   }
   return out;
@@ -244,6 +245,64 @@ function castFromJsonLd(html) {
     if (out.length >= 5) break;
   }
   return out;
+}
+
+function castItemsFromJsonLd(html) {
+  const out = [];
+  const seen = new Set();
+  const actorIdx = html.indexOf('"actor"');
+  if (actorIdx === -1) return out;
+  const slice = html.slice(actorIdx, actorIdx + 4000);
+  const re = /"@type":"Person","name":"([^"]+)","url":"https:\/\/sololatino\.net(\/persona\/[^"]+)"/g;
+  let m;
+  while ((m = re.exec(slice)) !== null) {
+    const name = clean(m[1]);
+    if (name && !seen.has(m[2])) {
+      seen.add(m[2]);
+      out.push({ name, ref: m[2] });
+    }
+    if (out.length >= 5) break;
+  }
+  return out;
+}
+
+export async function screen({ route, args } = {}) {
+  const p = (route && route.params) || {};
+  const ref =
+    p.ref ||
+    (p.args && p.args.ref) ||
+    (args && args.ref) ||
+    ((route && route.args && route.args.ref) || "");
+  const html = await fetchText(ref);
+  const titleM = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || html.match(/<meta property="og:title" content="([^"]+)"/i);
+  const posterM = html.match(/<meta property="og:image" content="([^"]+)"/i);
+  const title = titleM ? clean(titleM[1]) : ref;
+  const kind = ref.indexOf("/pelicula/") !== -1 ? "movie" : "series";
+  const slug = ref.split("/").filter(Boolean).pop() || "";
+  const actors = castItemsFromJsonLd(html);
+  const children = [{ type: "Text", text: title, style: "h1" }];
+  if (posterM) children.push({ type: "Image", url: clean(posterM[1]), width: 320, height: 200, borderRadius: "small" });
+  children.push({
+    type: "Button",
+    label: "▶ Abrir",
+    variant: "primary",
+    onTap: { go: { title: { ref, kind, id: slug, title } } },
+  });
+  if (actors.length) {
+    children.push({ type: "Text", text: "⭐ Actores — toca uno para ver sus películas y series:", style: "h3" });
+    for (const a of actors) {
+      children.push({
+        type: "Button",
+        label: "⭐ " + a.name,
+        onTap: { go: { browse: { ref: a.ref, title: a.name } } },
+      });
+    }
+  }
+  return { type: "SingleChildScrollView", children: [{ type: "Column", padding: 16, gap: 12, children }] };
+}
+
+export async function screenEvent() {
+  return null;
 }
 
 export async function details(ref) {
