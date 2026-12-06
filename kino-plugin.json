@@ -1,0 +1,38 @@
+{
+  "id": "sololatino",
+  "name": "SoloLatino",
+  "version": "1.0.0",
+  "apiVersion": 14,
+  "entry": "plugin.js",
+  "description": "Películas y series en español latino desde sololatino.net",
+  "author": "community",
+  "homepage": "https://sololatino.net",
+  "category": "movies",
+  "hosts": [
+    "sololatino.net",
+    "www.sololatino.net",
+    "image.tmdb.org",
+    "player.pelisserieshoy.com",
+    "embed69.org",
+    "xupalace.org",
+    "voe.sx",
+    "loritrainingstate.com",
+    "ghbrisk.com",
+    "ryderjet.com",
+    "streamwish.to",
+    "vidhidepro.com",
+    "vidhidefast.com",
+    "doodstream.com",
+    "playmogo.com"
+  ],
+  "capabilities": [
+    "search",
+    "home",
+    "browse",
+    "episodes",
+    "resolve"
+  ],
+  "browser": "pages",
+  "streamHosts": "any",
+  "color": "#E50914"
+}
